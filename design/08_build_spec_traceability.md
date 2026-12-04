@@ -22,8 +22,8 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | Req | State | Notes |
 | --- | --- | --- |
 | F-1, F-2 | Met | Disclosure script per setting; decline at any turn ends with the bail-out script; the UI offers "ask for a person" through the same route |
-| F-3 | Not yet | No capability check for intoxication or hearing difficulty; distress detection exists but does not bail out (see D-43) |
-| F-4 | Not yet | Collateral interview route exists in the API design, not built |
+| F-3 | Met | `Controller.CAPABILITY_STEPS` (hearing, language, present, wellbeing): hearing difficulty bails out immediately; the wellbeing gate's `WELLBEING_SEVERE` (intoxication, significant cognitive impairment, acute distress) also bails out, per D-43/D-65 |
+| F-4 | Met | The collateral interview route is built (D-65): a communication-barrier wellbeing answer switches `state["informant"]` to `collateral` when someone is present, relabelling every subsequent slot `source: "collateral"` and the handover with a `COLLATERAL HISTORY` banner |
 | F-5 | Partial | State is persisted per turn so a resumed session continues; no configurable window or call-back flow |
 | F-6, F-7 | Met | Open phase allows facilitators and invitations only; four invitation variants |
 | F-8 | Conflict | Spec says two consecutive empty prompts; Framework Specification P13 says three. Now a parameter `saturation_invitations` (default 3). Owner to settle (D-48) |
@@ -32,11 +32,11 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | F-11 | Met | YAML modules; the content model differs in field names from the spec's sketch but carries every field (see D-32) |
 | F-12 | Partial | Generic module uses six of the eleven domains; chest pain has its own grounded set |
 | F-13 | Met | No branching on inference; rules are booleans over filled slots |
-| F-14 | Partial | Clock time captured verbatim; interval computation and read-back confirmation not built |
-| F-15 | Not yet | Stroke cluster module not built |
-| F-16 | Partial | Context module with `ctx.medications.anticoagulant` and others; only prefill, not yet asked at point of need |
-| F-17 | Not yet | Medication closing section not built |
-| F-18 to F-20 | Not yet | No delegated observations in the chest pain module; prohibitions are documented, not enforced by code |
+| F-14 | Met | Clock time captured verbatim; `describe_interval` (`clock.py`) computes the interval and the controller reads it back for confirmation (`move: confirm_time`); C9 enforces at build time that every `absolute_time` slot is a `clock_time` with `confirm: true` |
+| F-15 | Partial | `content/modules/stroke_cluster.yaml` is built and loads (`grounded`, simulation only); clinical sign-off still pending, so `CONTENT_MODE=clinical` won't load it yet |
+| F-16 | Met | `gate.anticoagulant` (`content/shared/gating.yaml`) asks blood thinners by name with a packet check at point of need, prefilled from `ctx.medications.anticoagulant` and five module-level mentions when already named |
+| F-17 | Met | `content/closing/10_medications.yaml`: 12 slots, category sweep plus per-medicine detail, allergies, high-risk classes, read back per N-10/D-69 |
+| F-18 to F-20 | Met | Per-item delegated observations (glass test, rhythm tap, pitting, vomit colour) are authored in the relevant modules; C6 (`app/content/checks.py`, `DELEGATED_DENYLIST`) fails the build on any phrasing that asks the patient to move their neck, walk, balance or loosen a cast or dressing (F-20) |
 | F-21, F-23 | Met by omission | Nothing scored; no screeners in the slice |
 | F-22 | Blocked | D-41 |
 | F-24 | Met | See invariant 1 |
@@ -64,7 +64,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | S-7, S-8 | Not yet | See F-3, F-4 |
 | S-9 | Blocked | Mental health section disabled until sign-off |
 | S-10 | Not yet | Trauma module not built |
-| HAZ-1 | Partial | Mitigations F-24 and F-29 built; F-15 and F-17 not; adversarial test set not written |
+| HAZ-1 | Partial | Mitigations F-24, F-29, F-17 built; F-15 built but not yet clinically reviewed (`stroke_cluster.yaml`, `grounded`); adversarial test set not written |
 | HAZ-2 | Partial | Per-slot policy built; prohibited-phrase test exists only for stand-down and diagnosis lists |
 | HAZ-3 | Partial | Acknowledgement exists; timer, fault injection and N-22 stop-on-channel-loss not built |
 | HAZ-4 | Met | Handover states not-asked and the module's gaps ("no ECG and no troponin") |
@@ -85,13 +85,13 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | --- | --- | --- |
 | N-1 | Met | Browser barge-in, except during alert turns |
 | N-2 | Not measured | Browser pipeline; p90 to be measured on the Azure path |
-| N-3 | Partial | 1.2 s silence end-point in the browser; not yet a deployment parameter |
+| N-3 | Met | `silence_end_of_turn_ms` and `silence_end_of_turn_ms_by_register` are deployment parameters (`content/parameters/sa_health_regional.yaml`, `schema.py`), longer for the older register, driving Azure's segmentation and end-silence timeouts in the browser (D-61) |
 | N-4 | Met | Re-ask with the second phrasing; the record marks `reask` |
 | N-5 | Met | No truncation |
 | N-6 | Not yet | Web only; no telephony |
 | N-7, N-8 | Not yet | ASR study |
 | N-9 | Met | `asr_confidence` per person turn |
-| N-10 | Not yet | Read-back of numbers, times and drug names |
+| N-10 | Met | Numbers and times: every `confirm_time` interval is read back (F-14/C9). Drug names: `read_back: true` now set on the medications closing section's three plain drug-name slots (`md.list`, `md.allergies`, `md.high_risk`, D-69); `md.per_medicine`'s per-item dose/frequency is `repeat_over` and not yet reached by the read-back mechanism |
 | N-11 | Met | Six languages configured (D-29) |
 | N-12, N-13 | Partial | Language recorded; no translated screeners exist yet |
 | N-14 | Blocked | Owner decision |

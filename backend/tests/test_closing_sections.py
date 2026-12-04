@@ -61,6 +61,36 @@ def test_medicines_are_asked_per_item_and_none_is_a_value(bundle):
     assert any(e["slot_id"] == "md.per_medicine#0" and e.get("item") == "Metformin" for e in meds)
 
 
+def test_medication_read_back_covers_drug_names_not_per_medicine_detail(bundle):
+    # D-69/N-10: md.list, md.allergies and md.high_risk are drug-name slots and are now
+    # flagged read_back: true; md.per_medicine is excluded because it is repeat_over and
+    # _read_back_text looks values up by base slot id, which a repeat_over slot never fills.
+    script = ActorScript(
+        opening=["I've had a cough for three weeks."],
+        answers={
+            **SAFE, "md.list": "Metformin, and amlodipine for blood pressure.",
+            "md.per_medicine#0": "Five hundred milligrams twice a day, for my sugar, the GP started it, I don't miss it.",
+            "md.per_medicine#1": "One a day, five milligrams, for blood pressure. Sometimes I forget it.",
+            "md.allergies": "Penicillin, I come up in a rash.",
+            "md.high_risk": "Insulin, I'm diabetic.",
+            "pm.self_label": "Diabetes and blood pressure.",
+        },
+        default="No.",
+    )
+    r = run_case(bundle, script, setting="gp_booking")
+    read_back_ids = r.state["read_back_slot_ids"]
+    for sid in ("md.list", "md.allergies", "md.high_risk"):
+        assert sid in read_back_ids, (sid, read_back_ids)
+    assert "md.per_medicine#0" not in read_back_ids and "md.per_medicine#1" not in read_back_ids and "md.per_medicine" not in read_back_ids
+
+    read_back_texts = [a["text"] for role, a in r.log if role == "agent" and a.get("move") == "read_back"]
+    assert read_back_texts, "no read_back turn was produced"
+    statement = read_back_texts[0]
+    assert "Metformin, and amlodipine for blood pressure" in statement
+    assert "Penicillin, I come up in a rash" in statement
+    assert "insulin" in statement.lower()
+
+
 def test_family_history_three_states_and_threshold(bundle):
     script = ActorScript(
         opening=["I've had a headache for a week."],

@@ -37,6 +37,7 @@ slots:
       unknown_terms: ["not sure", "can't remember", "don't know", "i'd have to check", "a small white one", "a little white one", "ask my wife", "ask my husband", "ask my carer", "my daughter knows", "my son knows"]
     evidence: {citation: "Dialogue pack 6.1 and 6.4 (verbatim stem and unsure line); medication evidence base rule 1 (an open question recovers prescribed oral medicines and little else) and rule 7 (flag confidence, not just content)", note: "A confidently wrong medication list is worse than a flagged incomplete one"}
     verbatim: true
+    read_back: true   # N-10/D-55: the medicine list is drug names; the gap below names this mechanism
     negative_reporting: explicit
   - id: md.otc
     class: coverage
@@ -166,6 +167,7 @@ slots:
     evidence: {citation: "Wai: 20% of patients had a high-risk medication discrepancy; medication evidence base rule 8 (anticoagulants, antiplatelets, insulin and other antihyperglycaemics, opioids, immunosuppressants and antiepileptics warrant a targeted confirmation loop)", note: "Anticoagulants and antiplatelets are covered by gate.anticoagulant (dialogue pack 6.2)"}
     verbatim: true
     negative_reporting: explicit
+    read_back: true   # N-10/D-55: the red flag below says this needs "a targeted confirmation loop" - this is it
   - id: md.capability
     class: context
     required: false
@@ -192,6 +194,7 @@ slots:
     evidence: {citation: "Kiechle 2018 (41% discrepancy between self-report and the record; full description of the reaction in 18.4% of charts); Australian minimum dataset (medicine name, type of reaction, date, or an affirmative nil known)"}
     verbatim: true
     negative_reporting: explicit
+    read_back: true   # N-10/D-55: an allergy is a drug name a mistake in either direction is dangerous
   - id: md.allergy_reaction
     class: coverage
     required: false
