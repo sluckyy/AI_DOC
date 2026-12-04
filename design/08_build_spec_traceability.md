@@ -61,11 +61,11 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | S-4 | Partial | `POST /alerts/{id}/acknowledge` and the overdue feed (`alert_acknowledgement_timeout_s`) built, with acknowledgement on the clinician page; the further escalation target when overdue is an owner call (09 brief) |
 | S-5 | Met | Nothing lowers a tier; rules are monotonic |
 | S-6 | Partial | Live transfer to the duty GP built (`POST /conversations/{id}/transfer`, ACS provider with fake fallback); same-day asks for an urgent appointment today; wording awaits EM review; the no-human case is the practice's routing, recorded in D-42 |
-| S-7, S-8 | Not yet | See F-3, F-4 |
+| S-7, S-8 | Met | See F-3, F-4 (both Met: `Controller.CAPABILITY_STEPS` bail-out and the collateral-interview switch); this row was never updated after those two were fixed |
 | S-9 | Blocked | Mental health section disabled until sign-off |
-| S-10 | Not yet | Trauma module not built |
+| S-10 | Partial | `content/modules/trauma_head_injury.yaml`'s `rf.major_trauma` (`fires_when: tr.major_trauma == 'major'`, tier `immediate`, no further questioning) is a verbatim implementation, reachable from broad trigger terms (car accident, crash, injury), not just head injury; `status: grounded`, `reviewed: false`, so it loads in simulation only until clinical sign-off (same situation as F-15/HAZ-1) |
 | HAZ-1 | Partial | Mitigations F-24, F-29, F-17 built; F-15 built but not yet clinically reviewed (`stroke_cluster.yaml`, `grounded`); adversarial test set not written |
-| HAZ-2 | Partial | Per-slot policy built; prohibited-phrase test exists only for stand-down and diagnosis lists |
+| HAZ-2 | Partial | Per-slot policy built; `passes_guardrails` (consulted on every spoken turn in `Controller._say`) now also checks the full content-authored prohibited-phrase list (`content/shared/prohibited_phrases.yaml`, the same C5 lint source), not just the two hard-coded stand-down/diagnosis lists; the Azure machine-translation path's own guardrail call was dead code (an always-true `or` condition skipped it) and is now fixed too. Still only linted after the fact against the negatives table, not enforced live, for invariant 5's per-presentation negatives policy |
 | HAZ-3 | Partial | Acknowledgement exists; timer, fault injection and N-22 stop-on-channel-loss not built |
 | HAZ-4 | Met | Handover states not-asked and the module's gaps ("no ECG and no troponin") |
 | HAZ-5 | Met by omission | |
@@ -75,7 +75,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | S-11 | Met | Consent recorded with timestamp at start |
 | S-12 | Met | No claims made; deflection only |
 | S-13, S-14 | Blocked / Partial | S-13 with the mental health reviewer; S-14: an alert never clears on a dropped call (it stays until acknowledged) but no call-back is placed, pending the owner's call (09 brief) |
-| S-15 | Partial | Tests exist for HAZ-1 provenance, HAZ-4 and HAZ-8; not for every hazard |
+| S-15 | Partial | Tests exist for HAZ-1 provenance, HAZ-2 (`test_wording_guardrails.py`), HAZ-4 and HAZ-8; not for every hazard |
 | S-16 | Met by policy | Mental health section disabled in content |
 | S-17 | Not yet | Evaluation harness |
 
