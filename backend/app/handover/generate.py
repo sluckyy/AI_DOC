@@ -49,6 +49,27 @@ def _tone_sentence(state: dict) -> str | None:
     return f"Seemed {top.replace('_', ' ')} at times during the interview (derived from wording and pace; not a clinical finding)."
 
 
+def _disclosure_group_rollup(structured: list[dict]) -> dict[str, dict[str, int]]:
+    """F-36: counts only, per designated group (substance, sexual, continence, risk), of whether
+    this interview's slots in that group were filled, asked but unknown, or not asked. What counts
+    as disclosure within a group is itself an open research question for the comparative study
+    (see e.g. alcohol_substance_use.yaml's review_notes); this layer never makes that judgement,
+    only flags which entries belong to which group so the study can apply its own definition."""
+    groups: dict[str, dict[str, int]] = {}
+    for e in structured:
+        g = e.get("disclosure_group")
+        if not g:
+            continue
+        counts = groups.setdefault(g, {"filled": 0, "unknown": 0, "not_asked": 0})
+        if e["state"] == "filled":
+            counts["filled"] += 1
+        elif e["state"] == "unknown":
+            counts["unknown"] += 1
+        else:
+            counts["not_asked"] += 1
+    return groups
+
+
 def _num(state: dict, slot_id: str):
     v = state.get("slot_values", {}).get(slot_id)
     if not v or v.get("state") != "filled":
@@ -158,6 +179,7 @@ def generate(state: dict, bundle: ContentBundle, terminology: TerminologyProvide
                         "item": iv.get("item"), "value": iv.get("value"), "verbatim": iv.get("verbatim"), "state": iv["state"],
                         "turn_id": iv.get("turn_id"), "source": iv.get("source"), "provenance": _provenance(iv),
                         "evidence": None, "negative_reporting": s.negative_reporting, "epistemic_status": iv.get("epistemic_status"),
+                        "disclosure_group": s.disclosure_group,
                     })
                     if iv["state"] == "filled":
                         repeats.setdefault(s.intent.split(":")[0], []).append(f'{iv.get("item") or "item"}: "{(iv.get("verbatim") or _fmt(iv.get("value")))[:160]}"')
@@ -173,6 +195,7 @@ def generate(state: dict, bundle: ContentBundle, terminology: TerminologyProvide
                 "evidence": (s.evidence.lr if s.evidence and not s.evidence.gap else None),
                 "negative_reporting": s.negative_reporting, "instrument": s.instrument,
                 "epistemic_status": v.get("epistemic_status") if v else None,
+                "disclosure_group": s.disclosure_group,
             }
             if v is not None and v.get("pass_on") is False:
                 # D-47: the patient declined to have this passed on; the record carries the fact, not the content
@@ -326,7 +349,8 @@ def generate(state: dict, bundle: ContentBundle, terminology: TerminologyProvide
                      "is_simulation": bool(state.get("is_simulation")), "saturation_invitations": state.get("saturation_invitations"),
                      "content_version": (versions or {}).get("content_version"), "content_mode": (versions or {}).get("content_mode"),
                      "review_status": {n: (versions or {}).get("review_status", {}).get(n) for n in state.get("module_queue", [])},
-                     "collateral_available": state.get("collateral_available"), "informant": state.get("informant", "self"), "capability": state.get("capability")},
+                     "collateral_available": state.get("collateral_available"), "informant": state.get("informant", "self"), "capability": state.get("capability"),
+                     "disclosure_groups": _disclosure_group_rollup(structured)},
     }
 
 
