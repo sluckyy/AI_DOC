@@ -1,8 +1,10 @@
 """Wording: how Dr Sam says what the controller has decided to say.
 
 `template` uses the stored phrasing verbatim (auditable, offline). `azure_openai`
-may re-word for register and language but the output is checked against P5, P7
-and the stand-down and diagnosis lists, and falls back to the template on any hit.
+may re-word for register and language but the output is checked against P5, P7,
+the stand-down and diagnosis lists, and the full content-authored prohibited-phrase
+list (C5/HAZ-2's canonical source, otherwise only linted after the fact at build
+time and in the simulation harness), and falls back to the template on any hit.
 """
 from __future__ import annotations
 
@@ -10,7 +12,7 @@ import os
 import re
 from typing import Protocol
 
-from app.content.checks import ANYTHING_ELSE, polarity_ok
+from app.content.checks import ANYTHING_ELSE, polarity_ok, prohibited_hits
 from app.process.rules import DIAGNOSIS_WORDS, STAND_DOWN
 
 REGISTERS = {
@@ -24,12 +26,14 @@ class WordingProvider(Protocol):
     def word(self, template_text: str, *, register: str, language: str, intent: str) -> str: ...
 
 
-def passes_guardrails(text: str) -> bool:
+def passes_guardrails(text: str, prohibited: list[dict] | None = None) -> bool:
     if ANYTHING_ELSE.search(text):
         return False
     if "?" in text and not polarity_ok(text):
         return False
-    return not any(re.search(p, text, re.I) for p in STAND_DOWN + DIAGNOSIS_WORDS)
+    if any(re.search(p, text, re.I) for p in STAND_DOWN + DIAGNOSIS_WORDS):
+        return False
+    return not (prohibited and prohibited_hits(text, prohibited))
 
 
 class TemplateWording:
@@ -72,7 +76,10 @@ class AzureOpenAIWording:
             out = r.json()["choices"][0]["message"]["content"].strip()
         except Exception:
             return template_text
-        return out if (language != "en" or passes_guardrails(out)) else template_text
+        # language is never "en" here (the early return above catches that), so this must check
+        # passes_guardrails unconditionally rather than short-circuit past it (a prior "language !=
+        # 'en' or ..." condition was always true at this point and never actually ran the check).
+        return out if passes_guardrails(out) else template_text
 
 
 def get_wording_provider() -> WordingProvider:

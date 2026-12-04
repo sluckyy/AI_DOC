@@ -118,7 +118,7 @@ class Controller:
 
     def _say(self, state: dict, text: str, move: str, **kw) -> AgentTurn:
         worded = self.wording.word(text, register=state.get("register", "patient"), language=state.get("language", "en"), intent=move)
-        if not passes_guardrails(worded) and move not in ("disclose", "alert", "close", "goodbye", "bail_out"):
+        if not passes_guardrails(worded, self.b.prohibited) and move not in ("disclose", "alert", "close", "goodbye", "bail_out"):
             worded = text
         return AgentTurn(text=worded, move=move, phase=state["phase"], expression=MOVE_EXPRESSION.get(move, "attentive"), **kw)
 
