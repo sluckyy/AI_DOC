@@ -49,7 +49,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | F-31 to F-33 | Partial | Language plumbed and stated in the handover; per-language authored phrasings not written; machine translation flagged as unvalidated when used |
 | F-34 | Partial | `is_simulation` marks the record "research, not for clinical use"; no separate storage |
 | F-35 | Partial | Phrasing yields, saturation, alert timestamps, ASR confidence stored; per-turn latency not yet measured |
-| F-36 | Not yet | No question-group flagging |
+| F-36 | Met | `Slot.disclosure_group` (substance, sexual, continence, risk) on every structured-record entry; `metadata.disclosure_groups` rolls each group up to filled/unknown/not_asked counts (D-70) |
 
 ## Safety
 
@@ -70,7 +70,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | HAZ-4 | Met | Handover states not-asked and the module's gaps ("no ECG and no troponin") |
 | HAZ-5 | Met by omission | |
 | HAZ-6 | Not yet | Per-cohort ASR study is a Stage B prerequisite |
-| HAZ-7 | Partial | No confidentiality claims are made; scripted governance answer not written |
+| HAZ-7 | Partial | No confidentiality claims are made; scripted governance answer not written. Measuring disclosure rates (the mitigation's other half) is now possible per-group via F-36/D-70, but nothing yet compares the AI-recorded rate against a non-recorded baseline |
 | HAZ-8 | Met | `reviewed` flag per module; `REQUIRE_REVIEWED_CONTENT=true` refuses to start on unreviewed content; versions in every handover |
 | S-11 | Met | Consent recorded with timestamp at start |
 | S-12 | Met | No claims made; deflection only |

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 SlotClass = Literal["coverage", "discriminating", "red_flag", "context"]
 ValueType = Literal["yes_no", "enum", "set", "text", "clock_time", "number"]
 Tier = Literal["immediate", "same_day", "flag"]
+DisclosureGroup = Literal["substance", "sexual", "continence", "risk"]
 
 
 class Phrasing(BaseModel):
@@ -68,7 +69,7 @@ class Slot(BaseModel):
     gates: list[str] = Field(default_factory=list)
     delegated_observation: bool = False
     absolute_time: bool = False
-    disclosure_group: str | None = None   # F-36: substance, sexual, continence, risk
+    disclosure_group: DisclosureGroup | None = None   # F-36: flagged for the planned disclosure-comparison study
     always: bool = False                  # gating/closing: asked of everyone (dialogue pack 13.1)
     asked_when: str | None = None         # answer-driven branch (F-13): a rule expression over filled slots; false skips the slot as not applicable
     none_terms: list[str] = Field(default_factory=list)      # text slots: an answer matching one of these is recorded as the value "none"
