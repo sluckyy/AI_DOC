@@ -118,7 +118,8 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 
 | Item | Status | Where |
 | --- | --- | --- |
-| Dialogue pack 1 to 3, 9, 13, 14 | Met | `content/phrasings/invitations.yaml` carries the lines under the pack's ids; OP ids frozen in `content/shared/frozen_ids.yaml` (C2); P5 conflicts held as D-54 |
+| Dialogue pack 1 to 3, 9, 13 | Met | `content/phrasings/invitations.yaml` carries the lines under the pack's ids; OP ids frozen in `content/shared/frozen_ids.yaml` (C2); P5 conflicts held as D-54 |
+| Dialogue pack 14 recovery lines | Partial | `content/phrasings/invitations.yaml`'s `phrasings.recovery` carried every line, but only "resume" was ever spoken by any code path before D-72/D-73; "missed"/"missed_again" (an unintelligible turn, then two in a row handing off to a person) and "hurry" are now wired too (D-73). "Interrupted mid-question" is N-1 (Met, separately). "Distressed: take your time, then reassess against S-7" is not built - it would mean re-running the wellbeing assessment mid-interview from ongoing tone classification, not just at the capability check, and touches the same not-yet-clinically-reviewed ground as the wellbeing gate itself (D-65) |
 | Dialogue pack 2 capability check | Met | Controller `capability` phase; hearing difficulty bails out; language offer switches the interview language (D-58) |
 | Dialogue pack 4 domain stems | Partial | The generic module uses the eleven-domain stems; presentation modules keep the library's row-specific wording |
 | Dialogue pack 5 absolute time | Met | Clock-time slots are asked explicitly, never lifted from the narrative; the computed interval is read back and confirmed; C9 enforces `confirm: true` |
