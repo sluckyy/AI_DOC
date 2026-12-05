@@ -24,7 +24,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | F-1, F-2 | Met | Disclosure script per setting; decline at any turn ends with the bail-out script; the UI offers "ask for a person" through the same route |
 | F-3 | Met | `Controller.CAPABILITY_STEPS` (hearing, language, present, wellbeing): hearing difficulty bails out immediately; the wellbeing gate's `WELLBEING_SEVERE` (intoxication, significant cognitive impairment, acute distress) also bails out, per D-43/D-65 |
 | F-4 | Met | The collateral interview route is built (D-65): a communication-barrier wellbeing answer switches `state["informant"]` to `collateral` when someone is present, relabelling every subsequent slot `source: "collateral"` and the handover with a `COLLATERAL HISTORY` banner |
-| F-5 | Partial | State is persisted per turn so a resumed session continues; no configurable window or call-back flow |
+| F-5 | Met | `call_back_window_s` (parameter, default 1800s); `POST /conversations/{cid}/resume` restores the saved phase and re-asks whatever was pending, speaking the already-authored `phrasings.recovery.resume` line, inside the window; refused once the window has closed or when the interview had already ended for a different reason before the line dropped (D-72) |
 | F-6, F-7 | Met | Open phase allows facilitators and invitations only; four invitation variants |
 | F-8 | Conflict | Spec says two consecutive empty prompts; Framework Specification P13 says three. Now a parameter `saturation_invitations` (default 3). Owner to settle (D-48) |
 | F-9 | Met | `transition_log` records new symptoms and the pulling phrasing; `invitations_used` gives position |

@@ -372,7 +372,9 @@ def transfer_setup(cid: str, db: Session = Depends(get_db)):
 @router.post("/conversations/{cid}/contact-lost")
 def contact_lost(cid: str, db: Session = Depends(get_db)):
     """S-14: the browser or telephony layer reports the line dropped. The alert stands and records lost contact;
-    the interview ends and the handover is marked partial. No call-back is placed (owner decision B10)."""
+    the interview ends and the handover is marked partial. Dr Sam places no outbound call-back (owner decision
+    B10); if the patient calls back in themselves within the configured window, POST .../resume continues the
+    same interview instead (F-5)."""
     conv = db.get(Conversation, cid)
     if conv is None:
         raise HTTPException(404, "conversation not found")
@@ -384,6 +386,37 @@ def contact_lost(cid: str, db: Session = Depends(get_db)):
     db.commit()
     return {"conversation_id": cid, "contact_lost": True, "contact_lost_at": state.get("contact_lost_at"), "phase": state["phase"],
             "alerts": [a for a in state.get("alerts", []) if a["tier"] == "immediate"]}
+
+
+@router.post("/conversations/{cid}/resume")
+def resume_conversation(cid: str, db: Session = Depends(get_db)):
+    """F-5: state survives a dropped call for a configurable window (call_back_window_s); a call-back inside
+    that window continues the same interview instead of starting over. Never available once the window has
+    closed, or when the interview ended for any reason other than a dropped call - a declined consent, a bail-out,
+    an immediate-tier alert closing the interview, or a normal completion all stay ended. Never touches a fired
+    alert: it stands and still needs acknowledgement, whether or not the patient calls back."""
+    conv = db.get(Conversation, cid)
+    if conv is None:
+        raise HTTPException(404, "conversation not found")
+    state = dict(conv.state)
+    if not state.get("contact_lost"):
+        raise HTTPException(409, "this conversation was not left by a dropped call")
+    if not state.get("phase_before_contact_lost"):
+        raise HTTPException(409, "this conversation had already ended before the call dropped; it cannot be resumed")
+    bundle = get_bundle()
+    from datetime import datetime
+
+    from app.db import utcnow
+    lost_at = datetime.fromisoformat(state["contact_lost_at"])
+    elapsed_s = (utcnow() - lost_at).total_seconds()
+    if elapsed_s > bundle.parameters.call_back_window_s:
+        raise HTTPException(409, f"the call-back window ({bundle.parameters.call_back_window_s}s) has closed")
+    turns = Controller(bundle).resume(state)
+    conv.state = state
+    agent = _persist_agent_turns(db, conv, turns, conv.language)
+    db.add(AuditEvent(conversation_id=cid, actor="channel", action="resumed", detail={"elapsed_s": round(elapsed_s)}))
+    db.commit()
+    return {"conversation_id": cid, "agent_turns": agent, "phase": state["phase"]}
 
 
 @router.get("/speech/config")

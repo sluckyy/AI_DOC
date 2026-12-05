@@ -191,6 +191,7 @@ class Parameters(BaseModel):
     initial_silence_timeout_ms: int = 8000        # how long to wait for speech to start before the turn times out
     asr_low_confidence_threshold: float = 0.6     # N-9: per-utterance confidence below this is flagged to the clinician
     alert_acknowledgement_timeout_s: int = 120
+    call_back_window_s: int = 1800          # F-5: a call-back inside this window resumes the same interview
     escalation: dict[str, dict[str, EscalationRoute]]
     clinical_parameters: dict[str, dict[str, Any]] = Field(default_factory=dict)   # D-45: owner-set; pending until set
     closing_read_back: bool = True          # D-55: Framework read-back vs dialogue pack 13.4 "no closing summary"
