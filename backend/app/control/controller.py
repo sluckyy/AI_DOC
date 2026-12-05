@@ -87,8 +87,8 @@ def new_state(setting: str, language: str, consent: dict, register: str = "patie
         "closing_delivered": {}, "patient_corrections": [], "read_back_done": False,
         "transition_log": [], "tone_log": [], "bail_out_reason": None, "ended_at": None,
         "capability": {}, "capability_step": 0, "collateral_available": None, "informant": "self", "gating_needed": [],
-        "pending_confirm": None, "deflections": [], "contact_lost": False,
-        "read_back_slot_ids": [], "corrections_affecting_alerts": [],
+        "pending_confirm": None, "deflections": [], "contact_lost": False, "contact_lost_at": None,
+        "phase_before_contact_lost": None, "read_back_slot_ids": [], "corrections_affecting_alerts": [],
     }
 
 
@@ -518,9 +518,46 @@ class Controller:
                 a["contact_lost"] = True
                 a["contact_lost_at"] = state["contact_lost_at"]
         if state["phase"] != "ended":
+            state["phase_before_contact_lost"] = state["phase"]   # F-5: what a call-back inside the window resumes into
             state["bail_out_reason"] = state.get("bail_out_reason") or "contact_lost"
             state["phase"] = "ended"
             state["ended_at"] = now_iso()
+
+    def _resume_topic(self, state: dict) -> str:
+        """F-5: a short label for '{topic}' in the resume line - the module in progress when the line dropped,
+        or the first thing the patient named, never invented."""
+        name = state.get("active_module")
+        m = self._module(name) if name else None
+        if m:
+            return m.display_name or m.module.replace("_", " ")
+        if state.get("problems"):
+            return state["problems"][0]["term"]
+        return "the start of the call"
+
+    def resume(self, state: dict) -> list[AgentTurn]:
+        """F-5: a call-back inside the configured window continues the same interview rather than
+        starting over. Never touches a fired alert - it stands and still needs acknowledgement
+        whether or not the patient calls back (S-14); this only restores the conversation phase and
+        re-asks whatever was pending, exactly as a tangent already does mid-module (_repeat_current).
+        Returns no turns, and changes nothing, when there is no recorded phase to resume into - the
+        interview had already ended for some other, deliberate reason (an immediate-tier alert closing
+        it per D-64, a bail-out, a declined consent) before the line even dropped, and a dropped line
+        on top of that is not a call-back's to undo."""
+        phase = state.get("phase_before_contact_lost")
+        if not phase:
+            return []
+        state.pop("phase_before_contact_lost", None)
+        state["phase"] = phase
+        state["contact_lost"] = False
+        state["bail_out_reason"] = None
+        state["ended_at"] = None
+        line = self.b.phrasings.recovery.get("resume", "").replace("{topic}", self._resume_topic(state))
+        turns = [self._say(state, line, "resume")] if line else []
+        if phase == "module":
+            turns += self._repeat_current(state)
+        elif phase == "capability" and state["capability_step"] < len(self.CAPABILITY_STEPS):
+            turns.append(self._capability_question(state))
+        return turns
 
     def _time_slots_first(self, state: dict) -> list[str]:
         """F-14/F-15: when a rule is about to fire from the narrative, the module's clock-time slots are asked first,
