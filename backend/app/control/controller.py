@@ -40,12 +40,18 @@ WELLBEING_BARRIER = re.compile(r"\b(confused|not (really )?with it|not making se
 # ever selects which Phrasing is spoken, never which values a rule evaluates.
 SELF_DESCRIBED_MALE = re.compile(r"\b(i'?m|i am|as) a man\b|\bi'?m male\b|\bi am male\b", re.I)
 SELF_DESCRIBED_FEMALE = re.compile(r"\b(i'?m|i am|as) a woman\b|\bi'?m female\b|\bi am female\b", re.I)
+# Dialogue pack 14: a turn with nothing intelligible in it at all (silence, static, a dropped
+# connection) - deliberately narrow, never a real but unparseable answer (that already degrades
+# gracefully to "unknown" and moves on; see _on_module). Two of these in a row hands off to a person.
+UNINTELLIGIBLE = re.compile(r"^[\s.,!?…\-]*$")
+HURRY_REQUEST = re.compile(r"\b(hurry (this |it )?up|can we speed (this|it) up|speed things? up|can you go faster|haven'?t got (much|long|all day)|don'?t have (much|long|all day)|i'?m in a (rush|hurry)|quickly please|make this quick)\b", re.I)
 
 MOVE_EXPRESSION = {
     "disclose": "warm", "open": "attentive", "facilitate": "listening", "invite": "attentive",
     "summarise": "thoughtful", "ask": "attentive", "explain_why": "reassuring_neutral", "deflect": "reassuring_neutral",
     "alert": "serious", "read_back": "thoughtful", "close": "reassuring_neutral", "goodbye": "warm", "bail_out": "serious",
     "final_invite": "attentive", "reask": "attentive", "capability": "attentive", "confirm_time": "thoughtful", "transition": "attentive",
+    "recovery": "attentive", "resume": "attentive",
 }
 
 
@@ -89,6 +95,7 @@ def new_state(setting: str, language: str, consent: dict, register: str = "patie
         "capability": {}, "capability_step": 0, "collateral_available": None, "informant": "self", "gating_needed": [],
         "pending_confirm": None, "deflections": [], "contact_lost": False, "contact_lost_at": None,
         "phase_before_contact_lost": None, "read_back_slot_ids": [], "corrections_affecting_alerts": [],
+        "consecutive_misses": 0,
     }
 
 
@@ -387,6 +394,13 @@ class Controller:
         state["_current_turn"] = [turn_id, text]
         if state["phase"] == "ended":
             return turn_id, []
+        if UNINTELLIGIBLE.match((text or "").strip()):
+            return turn_id, self._on_missed(state, turn_id)
+        state["consecutive_misses"] = 0
+        if HURRY_REQUEST.search(text):
+            line = self.b.phrasings.recovery.get("hurry", "")
+            ack = [self._say(state, line, "recovery")] if line else []
+            return turn_id, ack + self._dispatch(state, text, turn_id)
         if phase not in ("consent",):
             key = self._deflection_key(text)
             if key:
@@ -580,6 +594,23 @@ class Controller:
         state["ended_at"] = now_iso()
         line = self.b.phrasings.capability.get("bail_out_1") or self.b.scripts["bail_out"]
         return [self._say(state, line, "bail_out", next="end")]
+
+    def _on_missed(self, state: dict, turn_id: str) -> list[AgentTurn]:
+        """Dialogue pack 14: nothing intelligible came through this turn. The first time, say so and
+        wait - nothing else advances, so whatever was already pending (a slot, a phase) is simply
+        asked again by the patient's own next turn, exactly as if this one had not happened. A second
+        one in a row is treated as a genuine communication breakdown, not a single missed word, and
+        hands off to a person rather than guessing at an answer that was never actually heard."""
+        state["consecutive_misses"] += 1
+        if state["consecutive_misses"] >= 2:
+            line = self.b.phrasings.recovery.get("missed_again", "")
+            turns = [self._say(state, line, "recovery", next="end")] if line else []
+            state["phase"] = "ended"
+            state["bail_out_reason"] = "communication_breakdown"
+            state["ended_at"] = now_iso()
+            return turns
+        line = self.b.phrasings.recovery.get("missed", "")
+        return [self._say(state, line, "recovery")] if line else []
 
     def _on_open(self, state: dict, text: str, turn_id: str) -> list[AgentTurn]:
         if state["presenting_verbatim"] is None and text.strip():
