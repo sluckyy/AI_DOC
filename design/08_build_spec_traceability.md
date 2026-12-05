@@ -35,7 +35,7 @@ slice on `feature/phase-1-vertical-slice`. States: **Met**, **Partial**,
 | F-14 | Met | Clock time captured verbatim; `describe_interval` (`clock.py`) computes the interval and the controller reads it back for confirmation (`move: confirm_time`); C9 enforces at build time that every `absolute_time` slot is a `clock_time` with `confirm: true` |
 | F-15 | Partial | `content/modules/stroke_cluster.yaml` is built and loads (`grounded`, simulation only); clinical sign-off still pending, so `CONTENT_MODE=clinical` won't load it yet |
 | F-16 | Met | `gate.anticoagulant` (`content/shared/gating.yaml`) asks blood thinners by name with a packet check at point of need, prefilled from `ctx.medications.anticoagulant` and five module-level mentions when already named |
-| F-17 | Met | `content/closing/10_medications.yaml`: 12 slots, category sweep plus per-medicine detail, allergies, high-risk classes, read back per N-10/D-69 |
+| F-17 | Met | `content/closing/10_medications.yaml`: 12 slots, category sweep plus per-medicine detail, allergies, high-risk classes, read back per N-10/D-69; `md.list`/`md.allergies` correctly record the unknown third state rather than the literal "not sure" text as a value (D-74) |
 | F-18 to F-20 | Met | Per-item delegated observations (glass test, rhythm tap, pitting, vomit colour) are authored in the relevant modules; C6 (`app/content/checks.py`, `DELEGATED_DENYLIST`) fails the build on any phrasing that asks the patient to move their neck, walk, balance or loosen a cast or dressing (F-20) |
 | F-21, F-23 | Met by omission | Nothing scored; no screeners in the slice |
 | F-22 | Blocked | D-41 |

@@ -116,6 +116,14 @@ class RulesExtraction:
                     tl = term.lower()
                     if norm == tl or norm.startswith(tl + " ") or re.fullmatch(re.escape(tl) + r"( (thanks|really|at all|that i know of|that i know|i think|no))*", norm):
                         return Proposal(slot.id, "none", text.strip(), 0.7)
+            if not opportunistic and slot.extraction and slot.extraction.unknown_terms and len(text.split()) <= 8:
+                # the word-count cap keeps this to a short, essentially-"I don't know" reply; a longer
+                # narrative that merely *mentions* not knowing one detail ("metformin I think, and a
+                # little white one for my heart, I don't know the name of it") is a partial answer, not
+                # an unknown one, and must keep the confidently-named part (D-39's third state is for a
+                # reply with nothing else in it, never a reason to discard real content already given)
+                if any(_contains(t, term) for term in slot.extraction.unknown_terms):
+                    return Proposal(slot.id, None, text.strip(), 0.7, state="unknown")   # asked, unknown: a third state (D-39), same as the yes_no branch above
             return Proposal(slot.id, text.strip(), text.strip(), 0.5)
         return None
 
